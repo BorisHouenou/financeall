@@ -1,0 +1,175 @@
+version: "3.9"
+
+services:
+  # ---------------------------------------------------------------------------
+  # Hyperledger Besu — local dev node (IBFT 2.0, chain 1337)
+  # ---------------------------------------------------------------------------
+  besu:
+    image: hyperledger/besu:latest
+    container_name: financeall_besu
+    volumes:
+      - besu_data:/opt/besu/data
+      - ./infra/besu/genesis.json:/opt/besu/genesis.json:ro
+      - ./infra/besu/config.toml:/opt/besu/config.toml:ro
+    ports:
+      - "8545:8545"   # HTTP JSON-RPC
+      - "8546:8546"   # WebSocket
+      - "8547:8547"   # GraphQL
+    command:
+      - "--config-file=/opt/besu/config.toml"
+    environment:
+      BESU_LOGGING: "INFO"
+    healthcheck:
+      # Besu's JVM image doesn't have curl; use a TCP-level check instead.
+      # /bin/sh and /dev/tcp are available in the distroless-ish Besu image.
+      test: ["CMD-SHELL",
+             "echo '{\"jsonrpc\":\"2.0\",\"method\":\"eth_blockNumber\",\"params\":[],\"id\":1}' | nc -w 2 localhost 8545 | grep -q result"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - financeall
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL 16
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: financeall_postgres
+    environment:
+      POSTGRES_DB: financeall
+      POSTGRES_USER: financeall
+      POSTGRES_PASSWORD: financeall
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financeall -d financeall"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - financeall
+
+  # ---------------------------------------------------------------------------
+  # Redis 7
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: financeall_redis
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    networks:
+      - financeall
+
+  # ---------------------------------------------------------------------------
+  # Backend — FastAPI / Python 3.12
+  # ---------------------------------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: financeall_backend
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql+asyncpg://financeall:financeall@postgres:5432/financeall
+      REDIS_URL: redis://redis:6379/0
+      BESU_RPC_URL: http://besu:8545
+      BESU_CHAIN_ID: "1337"
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      besu:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - financeall
+    develop:
+      watch:
+        - action: sync
+          path: ./backend
+          target: /app
+
+  # ---------------------------------------------------------------------------
+  # Frontend — Next.js
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: runner
+    container_name: financeall_frontend
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_PUBLIC_CHAIN_ID: "1337"
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:3000"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - financeall
+
+  # ---------------------------------------------------------------------------
+  # pgAdmin 4 — local DB inspection only
+  # ---------------------------------------------------------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: financeall_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@financeall.local
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - financeall
+
+# ---------------------------------------------------------------------------
+# Volumes
+# ---------------------------------------------------------------------------
+volumes:
+  postgres_data:
+  redis_data:
+  besu_data:
+  pgadmin_data:
+
+# ---------------------------------------------------------------------------
+# Networks
+# ---------------------------------------------------------------------------
+networks:
+  financeall:
+    driver: bridge

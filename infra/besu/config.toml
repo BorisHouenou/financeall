@@ -1,0 +1,66 @@
+# ---------------------------------------------------------------------------
+# Hyperledger Besu — local development node configuration
+# Chain: Financeall devnet  |  Chain ID: 1337  |  Consensus: IBFT 2.0
+# ---------------------------------------------------------------------------
+
+# Genesis file (relative to data directory mount)
+genesis-file = "/opt/besu/genesis.json"
+
+# ---------------------------------------------------------------------------
+# Data
+# ---------------------------------------------------------------------------
+data-path = "/opt/besu/data"
+
+# ---------------------------------------------------------------------------
+# Networking
+# ---------------------------------------------------------------------------
+# Bind to all interfaces so Docker can reach the node
+host-allowlist = ["*"]
+p2p-host = "0.0.0.0"
+p2p-port = 30303
+p2p-enabled = true
+
+# For a single-node local devnet, disable discovery
+discovery-enabled = false
+
+# ---------------------------------------------------------------------------
+# JSON-RPC over HTTP
+# ---------------------------------------------------------------------------
+rpc-http-enabled = true
+rpc-http-host = "0.0.0.0"
+rpc-http-port = 8545
+rpc-http-cors-origins = ["*"]
+rpc-http-api = ["ETH", "NET", "WEB3", "DEBUG", "MINER", "ADMIN", "TXPOOL", "IBFT", "PERM"]
+
+# ---------------------------------------------------------------------------
+# JSON-RPC over WebSocket
+# ---------------------------------------------------------------------------
+rpc-ws-enabled = true
+rpc-ws-host = "0.0.0.0"
+rpc-ws-port = 8546
+rpc-ws-api = ["ETH", "NET", "WEB3", "DEBUG", "MINER", "ADMIN", "TXPOOL", "IBFT"]
+
+# ---------------------------------------------------------------------------
+# GraphQL
+# ---------------------------------------------------------------------------
+graphql-http-enabled = true
+rpc-http-host = "0.0.0.0"
+graphql-http-port = 8547
+graphql-http-cors-origins = ["*"]
+
+# ---------------------------------------------------------------------------
+# Mining (needed so IBFT 2.0 produces blocks)
+# ---------------------------------------------------------------------------
+miner-enabled = true
+miner-coinbase = "0xfe3b557e8fb62b89f4916b721be55ceb828dbd73"
+
+# ---------------------------------------------------------------------------
+# Transaction Pool
+# ---------------------------------------------------------------------------
+tx-pool-retention-hours = 999
+tx-pool-max-size = 2048
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logging = "INFO"

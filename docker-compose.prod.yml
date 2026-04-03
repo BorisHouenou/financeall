@@ -1,0 +1,57 @@
+version: "3.9"
+
+# Production overrides — applied on top of docker-compose.yml
+# Usage: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+services:
+  besu:
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2g
+
+  postgres:
+    restart: unless-stopped
+    # Do not expose port in production — only accessible within the network
+    ports: []
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  redis:
+    restart: unless-stopped
+    ports: []
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  backend:
+    restart: unless-stopped
+    # Override the dev CMD with a production-grade server (no --reload, 2 workers)
+    command:
+      - "sh"
+      - "-c"
+      - "alembic upgrade head && uvicorn financeall.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-access-log"
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    # Remove the develop watch section in production
+    develop: null
+
+  frontend:
+    restart: unless-stopped
+    # next start (production build already compiled in Dockerfile)
+    command: ["node_modules/.bin/next", "start", "-p", "3000"]
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+
+  # pgAdmin is NOT deployed in production
+  pgadmin:
+    profiles:
+      - dev-only
