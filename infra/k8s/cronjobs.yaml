@@ -1,0 +1,143 @@
+# Financeall Kubernetes CronJobs
+# Scheduled background tasks for compliance, settlement, and KYC sync.
+#
+# Prerequisites:
+#   kubectl apply -f infra/k8s/secrets.yaml   (DB_URL, REDIS_URL, OPERATOR_KEY)
+#   kubectl apply -f infra/k8s/cronjobs.yaml
+
+---
+# ---------------------------------------------------------------------------
+# Daily AML Sanctions Sweep — 02:00 UTC
+# Screens all ACTIVE/PENDING_CONSULAR investors against WAEMU + UN lists.
+# Automatically suspends matched accounts.
+# ---------------------------------------------------------------------------
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-aml-sweep
+  namespace: financeall
+  labels:
+    app: financeall
+    component: compliance
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 7
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: aml-sweep
+              image: financeall/backend:latest
+              command: ["celery", "-A", "financeall.tasks", "call",
+                        "financeall.tasks.daily_aml_sweep"]
+              envFrom:
+                - secretRef:
+                    name: financeall-secrets
+              env:
+                - name: ENVIRONMENT
+                  value: "production"
+              resources:
+                requests:
+                  cpu: "200m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "512Mi"
+
+---
+# ---------------------------------------------------------------------------
+# Daily RTGS Settlement Batch — 18:00 UTC (end of business day)
+# Collects filled orders, builds ISO 20022 pacs.008, submits to STAR-UEMOA.
+# ---------------------------------------------------------------------------
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-rtgs-batch
+  namespace: financeall
+  labels:
+    app: financeall
+    component: settlement
+spec:
+  schedule: "0 18 * * *"
+  timeZone: "UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 30
+  failedJobsHistoryLimit: 7
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: rtgs-batch
+              image: financeall/backend:latest
+              command: ["celery", "-A", "financeall.tasks", "call",
+                        "financeall.tasks.daily_rtgs_batch"]
+              envFrom:
+                - secretRef:
+                    name: financeall-secrets
+              env:
+                - name: ENVIRONMENT
+                  value: "production"
+              resources:
+                requests:
+                  cpu: "200m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "512Mi"
+
+---
+# ---------------------------------------------------------------------------
+# On-chain KYC Sync — 06:00 UTC
+# Resyncs investor KYC statuses to the KYCRegistry smart contract.
+# Handles cases where on-chain updates failed due to node downtime.
+# ---------------------------------------------------------------------------
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: kyc-sync-onchain
+  namespace: financeall
+  labels:
+    app: financeall
+    component: blockchain
+spec:
+  schedule: "0 6 * * *"
+  timeZone: "UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 7
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 1800
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: kyc-sync
+              image: financeall/backend:latest
+              command: ["celery", "-A", "financeall.tasks", "call",
+                        "financeall.tasks.kyc_sync_onchain"]
+              envFrom:
+                - secretRef:
+                    name: financeall-secrets
+              env:
+                - name: ENVIRONMENT
+                  value: "production"
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "128Mi"
+                limits:
+                  cpu: "300m"
+                  memory: "256Mi"

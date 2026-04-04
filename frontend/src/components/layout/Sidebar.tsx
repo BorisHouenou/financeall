@@ -11,6 +11,7 @@ import {
   Settings,
   LogOut,
   TrendingUp,
+  ShieldAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { clearSession } from "@/lib/auth/session";
@@ -37,6 +38,7 @@ const adminNavItems: NavItem[] = [
   { href: "/admin/investors", label: "Investisseurs", icon: Briefcase },
   { href: "/admin/contracts", label: "Contrats", icon: FileText },
   { href: "/admin/reports", label: "Rapports BCEAO", icon: FileText },
+  { href: "/admin/compliance", label: "Conformité & AML", icon: ShieldAlert },
 ];
 
 interface SidebarProps {

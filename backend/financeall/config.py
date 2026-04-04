@@ -85,6 +85,26 @@ class Settings(BaseSettings):
     BCEAO_INSTITUTION_ID: str = "FNALOBJ"
     BCEAO_INSTITUTION_NAME: str = "Financeall S.A."
 
+    # ── STAR-UEMOA RTGS ────────────────────────────────────────────────────────
+    STAR_SFTP_HOST: str = ""
+    STAR_SFTP_PORT: int = 22
+    STAR_SFTP_USER: str = ""
+    STAR_SFTP_KEY_PATH: str = "/run/secrets/star_sftp_key"
+    STAR_SFTP_INBOX: str = "/inbox/pacs008/"
+    STAR_LOCAL_SPOOL: str = "/var/financeall/rtgs/spool"
+    STAR_USE_HTTPS_API: bool = False  # Phase 3: set True when BCEAO HTTPS API is live
+
+    # ── AML Screening ──────────────────────────────────────────────────────────
+    AML_MATCH_THRESHOLD: float = 0.80
+    WAEMU_SANCTIONS_URL: str = ""
+    UN_SANCTIONS_URL: str = ""
+
+    # ── Consular Document Upload ───────────────────────────────────────────────
+    CONSULAR_STORAGE_BACKEND: str = "local"  # "local" | "s3"
+    CONSULAR_LOCAL_DIR: str = "/var/financeall/consular-uploads"
+    CONSULAR_S3_BUCKET: str = "financeall-consular-docs"
+    CONSULAR_S3_PREFIX: str = "consular/"
+
     # ── Rate Limiting ──────────────────────────────────────────────────────────
     RATE_LIMIT_PER_MINUTE: int = 60
 

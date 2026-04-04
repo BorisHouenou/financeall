@@ -104,4 +104,71 @@ export const adminApi = {
     });
     return res.data as Blob;
   },
+
+  async runAmlBatchScreen(opts: {
+    dryRun?: boolean;
+    maxInvestors?: number;
+  }): Promise<{
+    screened: number;
+    hits: number;
+    flagged: number;
+    dry_run: boolean;
+    hit_investor_ids: string[];
+  }> {
+    const res = await apiClient.post<
+      ApiResponse<{
+        screened: number;
+        hits: number;
+        flagged: number;
+        dry_run: boolean;
+        hit_investor_ids: string[];
+      }>
+    >("/admin/aml/batch-screen", {
+      dry_run: opts.dryRun ?? false,
+      max_investors: opts.maxInvestors ?? 500,
+    });
+    return res.data.data;
+  },
+
+  async eraseInvestor(investorId: string): Promise<{ erased_at: string }> {
+    const res = await apiClient.delete<ApiResponse<{ erased_at: string }>>(
+      `/admin/users/${investorId}/erase`
+    );
+    return res.data.data;
+  },
+
+  async submitRtgsBatch(
+    obligations: Array<{
+      end_to_end_id: string;
+      amount_xof: number;
+      debtor_bic: string;
+      debtor_iban: string;
+      debtor_name: string;
+      creditor_bic: string;
+      creditor_iban: string;
+      creditor_name: string;
+      remittance_info?: string;
+    }>,
+    valueDate?: string
+  ): Promise<{
+    msg_id: string;
+    status: string;
+    submitted_at: string;
+    transfer_count: number;
+    error: string | null;
+  }> {
+    const res = await apiClient.post<
+      ApiResponse<{
+        msg_id: string;
+        status: string;
+        submitted_at: string;
+        transfer_count: number;
+        error: string | null;
+      }>
+    >("/admin/rtgs/submit-batch", {
+      obligations,
+      value_date: valueDate,
+    });
+    return res.data.data;
+  },
 };

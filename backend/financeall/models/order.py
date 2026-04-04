@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Optional
 
-from sqlalchemy import BigInteger, DateTime, Enum, ForeignKey, Index, Integer, String
+from sqlalchemy import BigInteger, Boolean, DateTime, Enum, ForeignKey, Index, Integer, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -82,6 +82,10 @@ class Order(Base):
     matched_order_id: Mapped[Optional[uuid.UUID]] = mapped_column(
         UUID(as_uuid=True), nullable=True
     )
+
+    # RTGS settlement tracking
+    rtgs_submitted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    rtgs_msg_id: Mapped[Optional[str]] = mapped_column(String(35), nullable=True)
 
     # Expiry (optional GTD orders)
     expires_at: Mapped[Optional[datetime]] = mapped_column(
