@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -7,14 +8,12 @@ import { PnlSummary } from "@/components/portfolio/PnlSummary";
 import { HoldingRow } from "@/components/portfolio/HoldingRow";
 import { DividendChart } from "@/components/portfolio/DividendChart";
 import { Badge } from "@/components/ui/badge";
-import { formatXOF, formatDate as fmtDate } from "@/lib/utils/currency";
+import { Button } from "@/components/ui/button";
+import { formatXOF } from "@/lib/utils/currency";
 import { formatDate } from "@/lib/utils/dates";
 import { usePortfolioSummary, useDividendHistory } from "@/lib/hooks/usePortfolio";
 import { Briefcase } from "lucide-react";
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
 
-// workaround: re-export formatXOF from currency since we also import formatDate
 export default function PortfolioPage() {
   const { data: portfolio, isLoading } = usePortfolioSummary();
   const { data: dividends, isLoading: dividendsLoading } = useDividendHistory(1);
@@ -124,10 +123,20 @@ export default function PortfolioPage() {
                             +{formatXOF(div.amountXof)}
                           </p>
                           <Badge
-                            variant={div.status === "paid" ? "success" : div.status === "pending" ? "warning" : "error"}
+                            variant={
+                              div.status === "paid"
+                                ? "success"
+                                : div.status === "pending"
+                                ? "warning"
+                                : "error"
+                            }
                             className="text-xs mt-1"
                           >
-                            {div.status === "paid" ? "Payé" : div.status === "pending" ? "En attente" : "Échoué"}
+                            {div.status === "paid"
+                              ? "Payé"
+                              : div.status === "pending"
+                              ? "En attente"
+                              : "Échoué"}
                           </Badge>
                         </div>
                       </div>

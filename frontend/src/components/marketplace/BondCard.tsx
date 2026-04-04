@@ -40,7 +40,7 @@ export function BondCard({ bond, onBuy, onSell }: BondCardProps) {
   return (
     <Card className={cn("glass-card hover:border-border/80 transition-all flex flex-col", (isMatured || isPaused) && "opacity-60")}>
       {/* Header */}
-      <div className={cn("h-40 rounded-t-lg flex flex-col items-center justify-center gap-3", typeColors.bg)}>
+      <div className={cn("relative h-40 rounded-t-lg flex flex-col items-center justify-center gap-3", typeColors.bg)}>
         <FileText className={cn("h-10 w-10", typeColors.text)} />
         <div className="text-center px-4">
           <p className={cn("text-xs font-medium", typeColors.text)}>{bond.issuer}</p>

@@ -7,7 +7,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -21,21 +20,7 @@ import { KycStatus } from "@/types/investor";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 
-function Switch_({ checked, onCheckedChange }: { checked: boolean; onCheckedChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${checked ? "bg-primary" : "bg-muted"}`}
-      onClick={() => onCheckedChange(!checked)}
-    >
-      <span
-        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-lg transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`}
-      />
-    </button>
-  );
-}
+import { Switch } from "@/components/ui/switch";
 
 const KYC_STATUS_LABELS: Record<KycStatus, string> = {
   [KycStatus.PENDING]: "En attente",
@@ -170,7 +155,7 @@ export default function SettingsPage() {
           ].map((item) => (
             <div key={item.key} className="flex items-center justify-between py-1">
               <Label className="cursor-pointer">{item.label}</Label>
-              <Switch_
+              <Switch
                 checked={item.value}
                 onCheckedChange={(val) => setValue(item.key, val)}
               />
