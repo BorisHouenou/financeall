@@ -1,0 +1,98 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+  log_level: warn
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # ── Backend API logs ────────────────────────────────────────────────────────
+  - job_name: financeall-backend
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: name
+            values: ["financeall_backend"]
+    relabel_configs:
+      - source_labels: [__meta_docker_container_name]
+        target_label: container
+      - source_labels: [__meta_docker_container_label_com_docker_compose_service]
+        target_label: service
+      - replacement: financeall
+        target_label: app
+    pipeline_stages:
+      # structlog outputs JSON; parse it
+      - json:
+          expressions:
+            level: level
+            event: event
+            timestamp: timestamp
+            trace_id: trace_id
+            investor_id: investor_id
+      - labels:
+          level:
+          event:
+      - timestamp:
+          source: timestamp
+          format: RFC3339Nano
+          fallback_formats:
+            - RFC3339
+            - UnixMs
+
+  # ── Frontend (Next.js) logs ─────────────────────────────────────────────────
+  - job_name: financeall-frontend
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: name
+            values: ["financeall_frontend"]
+    relabel_configs:
+      - source_labels: [__meta_docker_container_name]
+        target_label: container
+      - replacement: frontend
+        target_label: service
+      - replacement: financeall
+        target_label: app
+
+  # ── Besu validator logs ─────────────────────────────────────────────────────
+  - job_name: besu
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: name
+            values: ["financeall_besu"]
+    relabel_configs:
+      - source_labels: [__meta_docker_container_name]
+        target_label: container
+      - replacement: besu
+        target_label: service
+      - replacement: financeall
+        target_label: app
+    pipeline_stages:
+      - regex:
+          expression: '(?P<level>INFO|WARN|ERROR|DEBUG)'
+      - labels:
+          level:
+
+  # ── PostgreSQL logs ─────────────────────────────────────────────────────────
+  - job_name: postgres
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+        filters:
+          - name: name
+            values: ["financeall_postgres"]
+    relabel_configs:
+      - source_labels: [__meta_docker_container_name]
+        target_label: container
+      - replacement: postgres
+        target_label: service
+      - replacement: financeall
+        target_label: app

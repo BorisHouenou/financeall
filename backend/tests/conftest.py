@@ -4,6 +4,17 @@ pytest fixtures: test DB, mock blockchain service, mock RAVIP, HTTP test client.
 
 from __future__ import annotations
 
+# Set writable test directories BEFORE any financeall module is imported,
+# so pydantic-settings picks them up on first instantiation.
+import os as _os
+import tempfile as _tempfile
+
+_TEST_TMP = _os.path.join(_tempfile.gettempdir(), "financeall-test")
+_os.makedirs(_TEST_TMP, exist_ok=True)
+_os.environ.setdefault("BCEAO_REPORT_OUTPUT_DIR", f"{_TEST_TMP}/reports")
+_os.environ.setdefault("STAR_LOCAL_SPOOL", f"{_TEST_TMP}/rtgs-spool")
+_os.environ.setdefault("CONSULAR_LOCAL_DIR", f"{_TEST_TMP}/consular-uploads")
+
 import asyncio
 import uuid
 from datetime import datetime, timezone
@@ -248,7 +259,7 @@ async def create_test_investor(
         last_name="Mensah",
         nationality="BEN",
         phone="+22961000001",
-        wallet_address=wallet_address or f"0x{'a' * 40}",
+        wallet_address=wallet_address or "0x" + uuid.uuid4().hex + uuid.uuid4().hex[:8],
         kyc_status=kyc_status,
         ravip_id=f"RAVIP-{str(inv_id)[:8].upper()}",
         created_at=datetime.now(timezone.utc),

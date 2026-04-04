@@ -1,0 +1,139 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: '${SMTP_HOST:-smtp.gmail.com}:587'
+  smtp_from: 'alerts@financeall.bj'
+  smtp_auth_username: '${SMTP_USER}'
+  smtp_auth_password: '${SMTP_PASSWORD}'
+  smtp_require_tls: true
+
+# ── Routing tree ──────────────────────────────────────────────────────────────
+route:
+  group_by: ['alertname', 'team']
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'engineering'
+
+  routes:
+    # Critical compliance events → BCEAO + Commission Bancaire + engineering
+    - matchers:
+        - severity = "critical"
+        - team = "compliance"
+      receiver: 'regulatory-critical'
+      repeat_interval: 1h
+      continue: false
+
+    # Kill switch → BCEAO only, immediate
+    - matchers:
+        - alertname = "PlatformKillSwitchActivated"
+      receiver: 'bceao-emergency'
+      repeat_interval: 30m
+      continue: true
+
+    # Circuit breaker → compliance + engineering
+    - matchers:
+        - alertname = "CircuitBreakerActive"
+      receiver: 'circuit-breaker'
+      repeat_interval: 2h
+      continue: false
+
+    # Infrastructure critical → engineering on-call
+    - matchers:
+        - severity = "critical"
+        - team = "infrastructure"
+      receiver: 'engineering-oncall'
+      repeat_interval: 30m
+
+    # High severity compliance
+    - matchers:
+        - severity = "high"
+        - team = "compliance"
+      receiver: 'compliance-team'
+      repeat_interval: 2h
+
+    # Warnings → engineering
+    - matchers:
+        - severity = "warning"
+      receiver: 'engineering'
+      repeat_interval: 12h
+
+# ── Receivers ─────────────────────────────────────────────────────────────────
+receivers:
+  - name: 'engineering'
+    email_configs:
+      - to: 'engineering@financeall.bj'
+        send_resolved: true
+        headers:
+          Subject: '[Financeall] {{ .GroupLabels.alertname }}: {{ .Status | toUpper }}'
+
+  - name: 'engineering-oncall'
+    email_configs:
+      - to: 'oncall@financeall.bj'
+        send_resolved: true
+    webhook_configs:
+      - url: '${ONCALL_WEBHOOK_URL}'
+        send_resolved: true
+
+  - name: 'compliance-team'
+    email_configs:
+      - to: 'aml@financeall.bj,compliance@financeall.bj'
+        send_resolved: true
+    webhook_configs:
+      - url: '${COMPLIANCE_WEBHOOK_URL}'
+        send_resolved: true
+        http_config:
+          authorization:
+            credentials: '${COMPLIANCE_WEBHOOK_TOKEN}'
+
+  - name: 'regulatory-critical'
+    email_configs:
+      - to: 'aml@financeall.bj'
+        send_resolved: true
+      # BCEAO Technology Division
+      - to: '${BCEAO_ALERT_EMAIL:-si@bceao.int}'
+        send_resolved: false
+        headers:
+          Subject: '[FINANCEALL CRITICAL] {{ .GroupLabels.alertname }}'
+          X-Priority: '1'
+      # Commission Bancaire UMOA
+      - to: '${COMMISSION_BANCAIRE_EMAIL:-info@commissionbancaire.org}'
+        send_resolved: false
+    webhook_configs:
+      # Regulatory webhook (Commission Bancaire portal integration)
+      - url: '${REGULATORY_WEBHOOK_URL}'
+        send_resolved: false
+        http_config:
+          authorization:
+            credentials: '${REGULATORY_WEBHOOK_TOKEN}'
+
+  - name: 'bceao-emergency'
+    email_configs:
+      - to: '${BCEAO_ALERT_EMAIL:-si@bceao.int}'
+        send_resolved: false
+        headers:
+          Subject: '[FINANCEALL EMERGENCY] Kill Switch Activated'
+          X-Priority: '1'
+    # SMS via webhook gateway (e.g., MTN Business API)
+    webhook_configs:
+      - url: '${SMS_GATEWAY_URL}'
+        send_resolved: false
+        http_config:
+          authorization:
+            credentials: '${SMS_GATEWAY_TOKEN}'
+
+  - name: 'circuit-breaker'
+    email_configs:
+      - to: 'compliance@financeall.bj,engineering@financeall.bj'
+        send_resolved: true
+    webhook_configs:
+      - url: '${COMPLIANCE_WEBHOOK_URL}'
+        send_resolved: true
+
+# ── Inhibition rules ──────────────────────────────────────────────────────────
+inhibit_rules:
+  # If kill switch is active, suppress all other alerts (platform is down by design)
+  - source_matchers:
+      - alertname = "PlatformKillSwitchActivated"
+    target_matchers:
+      - severity =~ "warning|high"
+    equal: []

@@ -1,0 +1,151 @@
+groups:
+  - name: financeall_alerts
+    interval: 30s
+    rules:
+
+      # ── Circuit Breaker ───────────────────────────────────────────────────────
+      - alert: CircuitBreakerActive
+        expr: financeall_circuit_breaker_active == 1
+        for: 0m
+        labels:
+          severity: critical
+          team: compliance
+        annotations:
+          summary: "Circuit breaker ACTIVE on {{ $labels.asset_contract }}"
+          description: >
+            The marketplace circuit breaker has been triggered on asset
+            {{ $labels.asset_contract }}. Trading halted. Cause: {{ $labels.reason }}.
+            Immediate review by Commission Bancaire required.
+
+      # ── Kill Switch ───────────────────────────────────────────────────────────
+      - alert: PlatformKillSwitchActivated
+        expr: financeall_kill_switch_active == 1
+        for: 0m
+        labels:
+          severity: critical
+          team: governance
+        annotations:
+          summary: "PLATFORM KILL SWITCH ACTIVATED"
+          description: >
+            The Financeall platform kill switch has been activated. All operations halted.
+            BCEAO and Commission Bancaire must be notified immediately.
+
+      # ── AML ───────────────────────────────────────────────────────────────────
+      - alert: AMLHitDetected
+        expr: increase(financeall_aml_flags_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: high
+          team: compliance
+        annotations:
+          summary: "AML flag(s) detected in last 5 minutes"
+          description: >
+            {{ $value }} investor(s) flagged by automated AML screening.
+            Review required in CENTIF reporting system within 24 hours.
+
+      - alert: AMLBatchHighHitRate
+        expr: |
+          (financeall_aml_batch_hits / financeall_aml_batch_screened) > 0.05
+        for: 0m
+        labels:
+          severity: high
+          team: compliance
+        annotations:
+          summary: "AML batch screening hit rate > 5%"
+          description: >
+            {{ $value | humanizePercentage }} of screened investors matched sanctions lists.
+            Investigate potential data quality issue or genuine exposure.
+
+      # ── Blockchain health ─────────────────────────────────────────────────────
+      - alert: BesuBlockProductionStopped
+        expr: |
+          increase(besu_blockchain_height[2m]) == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Besu block production has stopped"
+          description: >
+            No new blocks in 2 minutes on validator {{ $labels.instance }}.
+            IBFT consensus may be broken. Check validator count (need 4/5 for quorum).
+
+      - alert: BesuValidatorCountLow
+        expr: besu_p2p_peer_count < 3
+        for: 1m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "Besu peer count below safe threshold ({{ $value }})"
+          description: >
+            Only {{ $value }} peers connected to {{ $labels.instance }}.
+            Minimum 4 validators required for IBFT 2.0 consensus.
+            Risk of chain halt.
+
+      # ── API health ────────────────────────────────────────────────────────────
+      - alert: BackendHighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total[5m]))
+          ) > 0.01
+        for: 5m
+        labels:
+          severity: warning
+          team: engineering
+        annotations:
+          summary: "Backend error rate > 1% for 5 minutes"
+          description: "Current error rate: {{ $value | humanizePercentage }}"
+
+      - alert: BackendHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+          team: engineering
+        annotations:
+          summary: "P95 API latency > 2 seconds"
+          description: "P95 latency: {{ $value | humanizeDuration }}"
+
+      # ── Settlement ────────────────────────────────────────────────────────────
+      - alert: SettlementBacklogGrowing
+        expr: financeall_orders_pending_rtgs > 100
+        for: 10m
+        labels:
+          severity: warning
+          team: settlement
+        annotations:
+          summary: "RTGS settlement backlog: {{ $value }} orders pending"
+          description: >
+            More than 100 filled orders waiting for STAR-UEMOA RTGS submission.
+            Check daily_rtgs_batch Celery task.
+
+      # ── KYC ──────────────────────────────────────────────────────────────────
+      - alert: KYCPendingQueueLarge
+        expr: financeall_kyc_pending_consular > 50
+        for: 30m
+        labels:
+          severity: warning
+          team: compliance
+        annotations:
+          summary: "{{ $value }} investors awaiting consular KYC confirmation"
+          description: >
+            Large queue of PENDING_CONSULAR investors. Review consular confirmation
+            workflow — operators may need additional support.
+
+      # ── Disk / resources ──────────────────────────────────────────────────────
+      - alert: DiskSpaceLow
+        expr: |
+          (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.15
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "Disk space < 15% on {{ $labels.instance }}"
+          description: "Available: {{ $value | humanizePercentage }}"

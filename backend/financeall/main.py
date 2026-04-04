@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 
 from financeall.config import get_settings
 from financeall.logging_config import get_logger, setup_logging
+from financeall.metrics import setup_metrics
 from financeall.routers import admin, bonds, investors, kyc, marketplace, properties, reports, wallet
 from financeall.services.blockchain import init_blockchain_service, shutdown_blockchain_service
 
@@ -77,7 +78,32 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.error("blockchain_init_failed", error=str(exc))
         # Non-fatal: app starts degraded; health endpoint will report issue
 
+    # Setup Prometheus metrics (no-op if prometheus_client not installed)
+    setup_metrics(app)
+
+    # Periodic gauge refresh task (every 60s)
+    import asyncio
+    from financeall.metrics import refresh_gauge_metrics
+    from financeall.database import get_db
+
+    async def _gauge_refresh_loop():
+        while True:
+            await asyncio.sleep(60)
+            try:
+                async for db in get_db():
+                    await refresh_gauge_metrics(db)
+            except Exception as exc:
+                logger.warning("gauge_refresh_error", error=str(exc))
+
+    _refresh_task = asyncio.create_task(_gauge_refresh_loop())
+
     yield  # Application is live here
+
+    _refresh_task.cancel()
+    try:
+        await _refresh_task
+    except asyncio.CancelledError:
+        pass
 
     # Graceful shutdown
     logger.info("financeall_shutting_down")
