@@ -17,7 +17,7 @@ import "./SettlementToken.sol";
  *         - Issued exclusively by the Ministry of Finance (MoF) address
  *
  *         The contract maintains a holder registry for pro-rata distributions.
- *         When holder count grows large, off-chain batching may be required —
+ *         When holder count grows large, off-chain batching may be required  - 
  *         the contract supports batch coupon payment as a gas optimization.
  *
  * @dev ERC-20 compatible. Deploys on Hyperledger Besu IBFT 2.0.
@@ -49,7 +49,7 @@ contract BondToken is ERC20 {
     /// @notice Coupon payment counter
     uint256 public couponPaymentCount;
 
-    /// @notice Holder registry — maintained for pro-rata distributions
+    /// @notice Holder registry  -  maintained for pro-rata distributions
     address[] private _holders;
     mapping(address => bool) private _isHolder;
 
@@ -145,7 +145,7 @@ contract BondToken is ERC20 {
     // ERC-20 Overrides
     // -------------------------------------------------------------------------
 
-    /// @notice Bond tokens are indivisible — 0 decimals (1 token = 1 bond unit)
+    /// @notice Bond tokens are indivisible  -  0 decimals (1 token = 1 bond unit)
     function decimals() public pure override returns (uint8) {
         return 0;
     }
@@ -398,7 +398,7 @@ contract BondToken is ERC20 {
     }
 
     // -------------------------------------------------------------------------
-    // Internal Transfer Hook — KYC and Freeze Gate
+    // Internal Transfer Hook  -  KYC and Freeze Gate
     // -------------------------------------------------------------------------
 
     /**

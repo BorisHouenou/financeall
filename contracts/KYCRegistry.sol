@@ -6,7 +6,7 @@ import "./GovernanceController.sol";
 /**
  * @title KYCRegistry
  * @notice Identity verification registry for the Benin Tokenized Finance Platform.
- *         Stores hashed identity status only — no PII is stored on-chain.
+ *         Stores hashed identity status only  -  no PII is stored on-chain.
  *         Supports the dual-pathway KYC model:
  *           - RAVIP (Registre des Actes de l'état civil et de la Population Intégrée) for nationals
  *           - Consular verification for diaspora investors
@@ -23,12 +23,12 @@ contract KYCRegistry {
     /**
      * @notice KYC lifecycle status for an investor address
      *
-     * NONE              — Address not registered
-     * PENDING_RAVIP     — Awaiting RAVIP national ID verification
-     * PENDING_CONSULAR  — Awaiting consular/diaspora verification
-     * ACTIVE            — Fully verified; may participate in all markets
-     * SUSPENDED         — Temporarily blocked (investigation, AML alert)
-     * BLACKLISTED       — Permanently barred (court order, FATF list)
+     * NONE               -  Address not registered
+     * PENDING_RAVIP      -  Awaiting RAVIP national ID verification
+     * PENDING_CONSULAR   -  Awaiting consular/diaspora verification
+     * ACTIVE             -  Fully verified; may participate in all markets
+     * SUSPENDED          -  Temporarily blocked (investigation, AML alert)
+     * BLACKLISTED        -  Permanently barred (court order, FATF list)
      */
     enum KYCStatus {
         NONE,
@@ -49,7 +49,7 @@ contract KYCRegistry {
     mapping(address => KYCStatus) private _status;
 
     /// @notice investor address => AML flag hash (0 means no flag)
-    ///         The hash encodes: flag type, timestamp, reporting authority — computed off-chain
+    ///         The hash encodes: flag type, timestamp, reporting authority  -  computed off-chain
     mapping(address => bytes32) private _amlFlag;
 
     /// @notice investor address => unix timestamp of last status change
@@ -100,7 +100,7 @@ contract KYCRegistry {
     }
 
     // -------------------------------------------------------------------------
-    // Write Functions — Commission Bancaire restricted
+    // Write Functions  -  Commission Bancaire restricted
     // -------------------------------------------------------------------------
 
     /**
@@ -154,7 +154,7 @@ contract KYCRegistry {
 
     /**
      * @notice Remove an AML flag (e.g. after investigation clears the investor).
-     *         Does NOT automatically restore ACTIVE status — must be done separately.
+     *         Does NOT automatically restore ACTIVE status  -  must be done separately.
      */
     function removeAMLFlag(address investor)
         external
@@ -242,7 +242,7 @@ contract KYCRegistry {
      *   PENDING_CONSULAR → ACTIVE, SUSPENDED, BLACKLISTED
      *   ACTIVE         → SUSPENDED, BLACKLISTED
      *   SUSPENDED      → ACTIVE, BLACKLISTED, PENDING_RAVIP, PENDING_CONSULAR
-     *   BLACKLISTED    → (no transitions — permanent, only governance override)
+     *   BLACKLISTED    → (no transitions  -  permanent, only governance override)
      */
     function _validateTransition(KYCStatus from, KYCStatus to) internal pure {
         if (from == KYCStatus.NONE) {
@@ -267,7 +267,7 @@ contract KYCRegistry {
                 "KYCRegistry: invalid transition from SUSPENDED"
             );
         } else if (from == KYCStatus.BLACKLISTED) {
-            revert("KYCRegistry: BLACKLISTED status is permanent — use governance override");
+            revert("KYCRegistry: BLACKLISTED status is permanent  -  use governance override");
         }
     }
 }

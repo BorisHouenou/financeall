@@ -134,7 +134,7 @@ describe("KYCRegistry", function () {
       await kycRegistry.connect(commBancaire).setStatus(investor1.address, KYCStatus.BLACKLISTED);
       await expect(
         kycRegistry.connect(commBancaire).setStatus(investor1.address, KYCStatus.SUSPENDED)
-      ).to.be.revertedWith("KYCRegistry: BLACKLISTED status is permanent — use governance override");
+      ).to.be.revertedWith("KYCRegistry: BLACKLISTED status is permanent  -  use governance override");
     });
 
     it("non-CommBancaire cannot set status", async function () {

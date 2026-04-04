@@ -45,7 +45,7 @@ contract GovernanceController {
     address public mof;            // Ministry of Finance of Benin
     address public commBancaire;   // Commission Bancaire du Bénin
 
-    /// @notice Emergency kill switch — when activated, all platform operations halt
+    /// @notice Emergency kill switch  -  when activated, all platform operations halt
     bool public killSwitchActivated;
 
     /// @notice Global pause registry: contract address => paused
@@ -111,7 +111,7 @@ contract GovernanceController {
     }
 
     modifier killSwitchOff() {
-        require(!killSwitchActivated, "GovernanceController: kill switch is active — platform halted");
+        require(!killSwitchActivated, "GovernanceController: kill switch is active  -  platform halted");
         _;
     }
 
@@ -328,7 +328,7 @@ contract GovernanceController {
     }
 
     /**
-     * @notice Propose activating the emergency kill switch — halts all platform operations.
+     * @notice Propose activating the emergency kill switch  -  halts all platform operations.
      *         This is irreversible without contract redeployment (by design).
      */
     function emergencyKillSwitch() external onlySigner returns (uint256) {
@@ -392,7 +392,7 @@ contract GovernanceController {
      * @notice Rotate a signer address. Must be called by the GovernanceController itself
      *         (i.e. after proposal execution reaches threshold). This keeps the rotation
      *         subject to the same 2-of-3 multi-sig as all other governance actions.
-     * @dev Not exposed via a proposal type in this version — call via assembly/low-level
+     * @dev Not exposed via a proposal type in this version  -  call via assembly/low-level
      *      after consensus. Included for completeness.
      */
     function _rotateSigner(string calldata role, address newAddress) external {

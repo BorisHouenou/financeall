@@ -145,7 +145,7 @@ contract PropertySPV is ERC20 {
     // ERC-20 Overrides
     // -------------------------------------------------------------------------
 
-    /// @notice Shares use 0 decimals — each token = one fractional share unit
+    /// @notice Shares use 0 decimals  -  each token = one fractional share unit
     function decimals() public pure override returns (uint8) {
         return 0;
     }
@@ -254,7 +254,7 @@ contract PropertySPV is ERC20 {
     /**
      * @notice Force-liquidate a holder's shares, transferring them to a recipient.
      *         Used under court order (property seizure, insolvency proceedings).
-     *         Bypasses KYC checks — GovernanceController bears legal responsibility.
+     *         Bypasses KYC checks  -  GovernanceController bears legal responsibility.
      * @param holder    Address whose shares to liquidate
      * @param recipient Address to receive the liquidated shares
      */
@@ -340,7 +340,7 @@ contract PropertySPV is ERC20 {
     }
 
     // -------------------------------------------------------------------------
-    // Internal Transfer Hook — KYC and Freeze Gate
+    // Internal Transfer Hook  -  KYC and Freeze Gate
     // -------------------------------------------------------------------------
 
     function _update(address from, address to, uint256 amount)

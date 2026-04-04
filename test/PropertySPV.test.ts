@@ -90,8 +90,8 @@ describe("PropertySPV", function () {
     );
     await spv.waitForDeployment();
 
-    // Mint settlement tokens to operator (for dividends)
-    await settlementToken.connect(issuingBank).mint(operator.address, MILLION_FXOF * 10n);
+    // Mint settlement tokens to operator (for dividends — enough for multiple distributions)
+    await settlementToken.connect(issuingBank).mint(operator.address, MILLION_FXOF * 100n);
   });
 
   // ---------------------------------------------------------------------------

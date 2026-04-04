@@ -29,8 +29,11 @@ contract SettlementToken is ERC20 {
     /// @notice The issuing bank address (BCEAO-licensed commercial bank or central bank)
     address public issuingBank;
 
-    /// @notice Frozen accounts (regulatory freeze — not KYC suspend)
+    /// @notice Frozen accounts (regulatory freeze  -  not KYC suspend)
     mapping(address => bool) private _frozen;
+
+    /// @dev Set to true during governanceForceTransfer to bypass _update checks.
+    bool private _governanceTransferActive;
 
     // -------------------------------------------------------------------------
     // Events
@@ -174,7 +177,7 @@ contract SettlementToken is ERC20 {
     }
 
     // -------------------------------------------------------------------------
-    // Force Transfer (GovernanceController Only — regulatory seizure)
+    // Force Transfer (GovernanceController Only  -  regulatory seizure)
     // -------------------------------------------------------------------------
 
     /**
@@ -188,7 +191,9 @@ contract SettlementToken is ERC20 {
     {
         require(from != address(0) && to != address(0), "SettlementToken: zero address");
         require(amount > 0, "SettlementToken: zero amount");
+        _governanceTransferActive = true;
         _transfer(from, to, amount);
+        _governanceTransferActive = false;
         emit ForceTransferExecuted(from, to, amount);
     }
 
@@ -215,7 +220,7 @@ contract SettlementToken is ERC20 {
     }
 
     // -------------------------------------------------------------------------
-    // Internal Transfer Hook — KYC and Freeze Gate
+    // Internal Transfer Hook  -  KYC and Freeze Gate
     // -------------------------------------------------------------------------
 
     /**
@@ -227,14 +232,17 @@ contract SettlementToken is ERC20 {
         internal
         override
     {
-        // Platform-level guard on all updates
-        if (!governance.isKillSwitchActive() && !governance.isPaused(address(this))) {
-            // Transfer (not mint or burn)
-            if (from != address(0) && to != address(0)) {
-                require(!_frozen[from], "SettlementToken: sender account is frozen");
-                require(!_frozen[to], "SettlementToken: recipient account is frozen");
-                require(kycRegistry.isActive(from), "SettlementToken: sender not KYC-active");
-                require(kycRegistry.isActive(to), "SettlementToken: recipient not KYC-active");
+        // Governance force-transfers bypass all checks by design.
+        if (!_governanceTransferActive) {
+            // Platform-level guard on all updates
+            if (!governance.isKillSwitchActive() && !governance.isPaused(address(this))) {
+                // Transfer (not mint or burn)
+                if (from != address(0) && to != address(0)) {
+                    require(!_frozen[from], "SettlementToken: sender account is frozen");
+                    require(!_frozen[to], "SettlementToken: recipient account is frozen");
+                    require(kycRegistry.isActive(from), "SettlementToken: sender not KYC-active");
+                    require(kycRegistry.isActive(to), "SettlementToken: recipient not KYC-active");
+                }
             }
         }
         super._update(from, to, amount);

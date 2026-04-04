@@ -103,8 +103,9 @@ describe("MarketPlace", function () {
     // Mint settlement tokens to buyer
     await settlementToken.connect(issuingBank).mint(buyer.address, MILLION_FXOF * 100n);
 
-    // MoF issues bonds to seller
-    await bond.connect(mof).issueBond(seller.address, BOND_QUANTITY);
+    // MoF issues bonds to seller — issue 5× BOND_QUANTITY so that trading
+    // BOND_QUANTITY represents 20% of supply (< 30% net-sell threshold).
+    await bond.connect(mof).issueBond(seller.address, BOND_QUANTITY * 5n);
 
     // Register bond on marketplace (BCEAO is a governance signer)
     await marketplace.connect(bceao).registerAsset(await bond.getAddress(), INITIAL_PRICE_FXOF);
@@ -183,9 +184,14 @@ describe("MarketPlace", function () {
     });
 
     it("reverts order from non-KYC-active participant", async function () {
+      // Activate stranger, mint tokens, then suspend them before placing an order.
+      await activateKYC(stranger.address);
       const totalCost = BOND_QUANTITY * INITIAL_PRICE_FXOF;
       await settlementToken.connect(issuingBank).mint(stranger.address, totalCost);
       await settlementToken.connect(stranger).approve(await marketplace.getAddress(), totalCost);
+
+      // Suspend stranger — they still have tokens but are no longer KYC-active
+      await kycRegistry.connect(commBancaire).setStatus(stranger.address, KYCStatus.SUSPENDED);
 
       await expect(
         marketplace.connect(stranger).placeOrder(await bond.getAddress(), BOND_QUANTITY, INITIAL_PRICE_FXOF, true)
@@ -452,36 +458,20 @@ describe("MarketPlace", function () {
   // ---------------------------------------------------------------------------
   describe("Circuit breaker — net sell pressure (>30% of supply)", function () {
     it("triggers circuit breaker when cumulative sell volume > 30% of supply in 24h", async function () {
-      // Bond supply: 100 tokens
-      // 30% threshold: 30 tokens
-      // We need to sell >30 tokens in a 24h window
-      // Issue more bonds to seller so they can sell 31
-      await bond.connect(mof).issueBond(seller.address, 50n); // seller now has 150 bonds
+      // beforeEach issued 500 bonds (BOND_QUANTITY * 5) to seller.
+      // 30% of 500 = 150 bonds. We need to sell > 150 bonds in one window.
+      // Issue another 200 to seller so they can cover the trade.
+      await bond.connect(mof).issueBond(seller.address, 200n); // seller: 700, total supply: 700
 
-      // Place and execute a trade of 31 bonds (>30% of 100 supply)
-      const tradeQty = 31n;
+      // 30% of 700 = 210. Sell 211 bonds to trigger.
+      const tradeQty = 211n;
       const totalCost = tradeQty * INITIAL_PRICE_FXOF;
       await settlementToken.connect(buyer).approve(await marketplace.getAddress(), totalCost);
       await marketplace.connect(buyer).placeOrder(await bond.getAddress(), tradeQty, INITIAL_PRICE_FXOF, true);
       await bond.connect(seller).approve(await marketplace.getAddress(), tradeQty);
       await marketplace.connect(seller).placeOrder(await bond.getAddress(), tradeQty, INITIAL_PRICE_FXOF, false);
 
-      // Execute — net sell of 31/150 total supply = 20.6%... but total supply grows.
-      // Let's check: total supply after issueBond = 100 + 50 = 150. 31/150 = 20.6% < 30%.
-      // To properly trigger: 30% of 150 = 45. Need >45 bonds sold.
-
-      // Cancel those orders and redo with >45
-      await marketplace.connect(buyer).cancelOrder(0n);
-      await marketplace.connect(seller).cancelOrder(1n);
-
-      const tradeQty2 = 46n; // 46/150 = 30.67% > 30%
-      const totalCost2 = tradeQty2 * INITIAL_PRICE_FXOF;
-      await settlementToken.connect(buyer).approve(await marketplace.getAddress(), totalCost2);
-      await marketplace.connect(buyer).placeOrder(await bond.getAddress(), tradeQty2, INITIAL_PRICE_FXOF, true);
-      await bond.connect(seller).approve(await marketplace.getAddress(), tradeQty2);
-      await marketplace.connect(seller).placeOrder(await bond.getAddress(), tradeQty2, INITIAL_PRICE_FXOF, false);
-
-      await expect(marketplace.connect(bceao).executeMatch(2n, 3n))
+      await expect(marketplace.connect(bceao).executeMatch(0n, 1n))
         .to.emit(marketplace, "CircuitBreakerTriggered")
         .withArgs(
           await bond.getAddress(),

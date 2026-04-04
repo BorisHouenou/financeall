@@ -219,7 +219,7 @@ describe("GovernanceController", function () {
 
       await expect(
         governance.connect(bceao).pause(targetContract.address)
-      ).to.be.revertedWith("GovernanceController: kill switch is active — platform halted");
+      ).to.be.revertedWith("GovernanceController: kill switch is active  -  platform halted");
     });
 
     it("cannot activate kill switch twice", async function () {
