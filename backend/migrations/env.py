@@ -40,7 +40,13 @@ config.set_main_option("sqlalchemy.url", database_url)
 # fall free to leave target_metadata as None — manual migrations still work.
 # ---------------------------------------------------------------------------
 try:
-    from financeall.db.base import Base  # noqa: F401 — triggers model registration
+    from financeall.db import Base  # noqa: F401 — triggers model registration
+    # Import all models to register them with Base.metadata
+    import financeall.models.investor   # noqa: F401
+    import financeall.models.bond       # noqa: F401
+    import financeall.models.property   # noqa: F401
+    import financeall.models.order      # noqa: F401
+    import financeall.models.transaction  # noqa: F401
 
     target_metadata = Base.metadata
 except ImportError:

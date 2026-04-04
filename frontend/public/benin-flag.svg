@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <!-- Benin Flag: green left stripe, yellow top right, red bottom right -->
+  <rect width="300" height="600" fill="#008751"/>
+  <rect x="300" width="600" height="300" fill="#FCD116"/>
+  <rect x="300" y="300" width="600" height="300" fill="#E8112D"/>
+</svg>

@@ -1,0 +1,247 @@
+{
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "marketplace": "Marché",
+    "portfolio": "Portefeuille",
+    "bonds": "Obligations",
+    "wallet": "Portefeuille monétaire",
+    "settings": "Paramètres",
+    "signIn": "Se connecter",
+    "signUp": "S'inscrire",
+    "signOut": "Se déconnecter",
+    "admin": "Administration"
+  },
+  "landing": {
+    "hero": "Investissez dans l'immobilier béninois depuis la diaspora",
+    "subhero": "Achetez des tokens immobiliers et des obligations gouvernementales sécurisées par la blockchain. Recevez vos dividendes directement sur mobile money.",
+    "cta": "Commencer maintenant",
+    "learnMore": "En savoir plus",
+    "features": {
+      "title": "Pourquoi Financeall ?",
+      "tokenized": "Actifs tokenisés",
+      "tokenizedDesc": "Propriétés et obligations du gouvernement du Bénin sous forme de tokens ERC-20",
+      "regulated": "Réglementé BCEAO",
+      "regulatedDesc": "Plateforme conforme aux réglementations de la BCEAO et de la Commission Bancaire",
+      "mobile": "Mobile Money",
+      "mobileDesc": "Dépôts et retraits via MTN, Moov et Celtiis directement depuis votre téléphone",
+      "dvp": "Règlement DvP",
+      "dvpDesc": "Livraison contre paiement : vos fonds et vos tokens sont échangés simultanément"
+    }
+  },
+  "auth": {
+    "email": "Adresse email",
+    "password": "Mot de passe",
+    "confirmPassword": "Confirmer le mot de passe",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "phone": "Téléphone",
+    "country": "Pays de résidence",
+    "login": "Se connecter",
+    "register": "Créer un compte",
+    "forgotPassword": "Mot de passe oublié ?",
+    "noAccount": "Pas encore de compte ?",
+    "hasAccount": "Déjà un compte ?",
+    "terms": "J'accepte les conditions d'utilisation et la politique de confidentialité",
+    "loginSuccess": "Connexion réussie",
+    "registerSuccess": "Compte créé. Veuillez vérifier votre email."
+  },
+  "kyc": {
+    "title": "Vérification d'identité (KYC)",
+    "steps": {
+      "personal": "Informations personnelles",
+      "ravip": "Vérification RAVIP",
+      "consular": "Confirmation consulaire",
+      "active": "Compte activé"
+    },
+    "personal": {
+      "title": "Vos informations personnelles",
+      "dateOfBirth": "Date de naissance",
+      "nationality": "Nationalité",
+      "passportNumber": "Numéro de passeport",
+      "passportExpiry": "Date d'expiration du passeport",
+      "consulate": "Consulat le plus proche",
+      "address": "Adresse",
+      "city": "Ville",
+      "next": "Continuer vers la vérification RAVIP"
+    },
+    "ravip": {
+      "title": "Vérification RAVIP",
+      "description": "Le RAVIP (Recensement Administratif à Vocation d'Identification de la Population) est le registre national d'identité du Bénin. Entrez votre numéro RAVIP pour vérifier votre identité.",
+      "nationalId": "Numéro RAVIP / CNI",
+      "verify": "Vérifier mon identité",
+      "pending": "Vérification en cours...",
+      "success": "Identité vérifiée avec succès",
+      "failed": "Vérification échouée"
+    },
+    "consular": {
+      "title": "Confirmation consulaire",
+      "description": "Pour finaliser votre inscription en tant que membre de la diaspora, vous devez fournir une confirmation de votre consulat.",
+      "uploadMethod": "Télécharger le certificat",
+      "inPersonMethod": "Confirmation en personne",
+      "uploadLabel": "Certificat consulaire (PDF ou image)",
+      "reference": "Référence consulaire (optionnel)",
+      "pending": "En attente de confirmation consulaire"
+    },
+    "active": {
+      "title": "Votre compte est actif !",
+      "description": "Félicitations ! Votre identité a été vérifiée. Vous pouvez maintenant investir sur le marché Financeall.",
+      "goToMarket": "Accéder au marché"
+    },
+    "banner": {
+      "pending": "Votre vérification KYC est en cours. Complétez votre profil pour investir.",
+      "complete": "Compléter la vérification KYC",
+      "rejected": "Votre KYC a été rejeté. Contactez le support."
+    }
+  },
+  "dashboard": {
+    "title": "Mon tableau de bord",
+    "portfolioValue": "Valeur du portefeuille",
+    "totalReturn": "Rendement total",
+    "totalDividends": "Dividendes reçus",
+    "activePositions": "Positions actives",
+    "recentTransactions": "Transactions récentes",
+    "recentDividends": "Derniers dividendes",
+    "assetBreakdown": "Répartition des actifs",
+    "viewAll": "Voir tout"
+  },
+  "marketplace": {
+    "title": "Marché",
+    "properties": "Propriétés immobilières",
+    "bonds": "Obligations gouvernementales",
+    "filter": "Filtrer",
+    "search": "Rechercher un actif...",
+    "all": "Tous",
+    "yield": "Rendement",
+    "price": "Prix par token",
+    "available": "Disponible",
+    "buy": "Acheter",
+    "sell": "Vendre",
+    "soldOut": "Épuisé",
+    "comingSoon": "Bientôt disponible",
+    "maturity": "Échéance",
+    "coupon": "Coupon",
+    "faceValue": "Valeur nominale",
+    "orderForm": {
+      "title": "Passer un ordre",
+      "side": "Sens",
+      "quantity": "Quantité de tokens",
+      "pricePerToken": "Prix par token",
+      "total": "Total estimé",
+      "dvpNote": "Règlement DvP : vos fonds seront bloqués jusqu'à livraison des tokens.",
+      "dvpAgree": "J'accepte le mécanisme de règlement DvP",
+      "confirm": "Confirmer l'ordre",
+      "cancel": "Annuler"
+    }
+  },
+  "portfolio": {
+    "title": "Mon portefeuille",
+    "holdings": "Mes positions",
+    "pnl": "Gains/Pertes",
+    "dividends": "Historique des dividendes",
+    "asset": "Actif",
+    "quantity": "Quantité",
+    "avgCost": "Prix moyen",
+    "currentPrice": "Prix actuel",
+    "value": "Valeur",
+    "pnlLabel": "G/P",
+    "yield": "Rendement"
+  },
+  "wallet": {
+    "title": "Portefeuille monétaire",
+    "balance": "Solde disponible",
+    "pending": "En attente",
+    "deposit": "Déposer",
+    "withdraw": "Retirer",
+    "history": "Historique des transactions",
+    "depositFlow": {
+      "title": "Dépôt via Mobile Money",
+      "phoneLabel": "Numéro de téléphone",
+      "amountLabel": "Montant (XOF)",
+      "providerLabel": "Opérateur",
+      "next": "Continuer",
+      "confirm": "Confirmer le dépôt",
+      "otpLabel": "Code OTP reçu par SMS",
+      "success": "Dépôt en cours de traitement"
+    },
+    "withdrawFlow": {
+      "title": "Retrait via Mobile Money",
+      "pinLabel": "PIN de confirmation",
+      "confirm": "Confirmer le retrait"
+    },
+    "tx": {
+      "type": "Type",
+      "amount": "Montant",
+      "status": "Statut",
+      "date": "Date",
+      "ref": "Référence",
+      "deposit": "Dépôt",
+      "withdrawal": "Retrait",
+      "purchase": "Achat",
+      "sale": "Vente",
+      "dividend": "Dividende",
+      "fee": "Frais",
+      "refund": "Remboursement",
+      "pending": "En attente",
+      "processing": "En cours",
+      "completed": "Complété",
+      "failed": "Échoué",
+      "cancelled": "Annulé"
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "overview": "Vue d'ensemble",
+    "investors": "Investisseurs",
+    "contracts": "Contrats",
+    "reports": "Rapports BCEAO",
+    "amlAlerts": "Alertes AML",
+    "totalVolume": "Volume total",
+    "activeInvestors": "Investisseurs actifs",
+    "pendingKyc": "KYC en attente",
+    "contractHealth": "Santé des contrats",
+    "kycStatus": {
+      "PENDING": "En attente",
+      "IDENTITY_SUBMITTED": "Identité soumise",
+      "RAVIP_VERIFIED": "RAVIP vérifié",
+      "CONSULAR_CONFIRMED": "Consulat confirmé",
+      "ACTIVE": "Actif",
+      "REJECTED": "Rejeté",
+      "SUSPENDED": "Suspendu"
+    },
+    "alertSeverity": {
+      "low": "Faible",
+      "medium": "Moyen",
+      "high": "Élevé",
+      "critical": "Critique"
+    },
+    "actions": {
+      "approve": "Approuver",
+      "reject": "Rejeter",
+      "suspend": "Suspendre",
+      "unsuspend": "Réactiver",
+      "pause": "Mettre en pause",
+      "unpause": "Reprendre",
+      "export": "Exporter",
+      "resolve": "Résoudre",
+      "escalate": "Escalader"
+    }
+  },
+  "common": {
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "retry": "Réessayer",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "back": "Retour",
+    "next": "Suivant",
+    "close": "Fermer",
+    "search": "Rechercher",
+    "filter": "Filtrer",
+    "export": "Exporter",
+    "noData": "Aucune donnée disponible",
+    "viewDetails": "Voir les détails",
+    "lastUpdated": "Dernière mise à jour",
+    "perPage": "par page"
+  }
+}

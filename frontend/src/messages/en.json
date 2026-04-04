@@ -1,0 +1,247 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "marketplace": "Marketplace",
+    "portfolio": "Portfolio",
+    "bonds": "Bonds",
+    "wallet": "Wallet",
+    "settings": "Settings",
+    "signIn": "Sign In",
+    "signUp": "Sign Up",
+    "signOut": "Sign Out",
+    "admin": "Admin"
+  },
+  "landing": {
+    "hero": "Invest in Beninese real estate from the diaspora",
+    "subhero": "Buy property tokens and government bonds secured by blockchain. Receive your dividends directly via mobile money.",
+    "cta": "Get Started",
+    "learnMore": "Learn More",
+    "features": {
+      "title": "Why Financeall?",
+      "tokenized": "Tokenized Assets",
+      "tokenizedDesc": "Benin government properties and bonds as ERC-20 tokens",
+      "regulated": "BCEAO Regulated",
+      "regulatedDesc": "Platform compliant with BCEAO and Banking Commission regulations",
+      "mobile": "Mobile Money",
+      "mobileDesc": "Deposits and withdrawals via MTN, Moov and Celtiis from your phone",
+      "dvp": "DvP Settlement",
+      "dvpDesc": "Delivery versus Payment: your funds and tokens are exchanged simultaneously"
+    }
+  },
+  "auth": {
+    "email": "Email address",
+    "password": "Password",
+    "confirmPassword": "Confirm password",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "phone": "Phone number",
+    "country": "Country of residence",
+    "login": "Sign In",
+    "register": "Create Account",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "hasAccount": "Already have an account?",
+    "terms": "I accept the terms of service and privacy policy",
+    "loginSuccess": "Successfully signed in",
+    "registerSuccess": "Account created. Please check your email."
+  },
+  "kyc": {
+    "title": "Identity Verification (KYC)",
+    "steps": {
+      "personal": "Personal Information",
+      "ravip": "RAVIP Verification",
+      "consular": "Consular Confirmation",
+      "active": "Account Activated"
+    },
+    "personal": {
+      "title": "Your personal information",
+      "dateOfBirth": "Date of birth",
+      "nationality": "Nationality",
+      "passportNumber": "Passport number",
+      "passportExpiry": "Passport expiry date",
+      "consulate": "Nearest consulate",
+      "address": "Address",
+      "city": "City",
+      "next": "Continue to RAVIP verification"
+    },
+    "ravip": {
+      "title": "RAVIP Verification",
+      "description": "RAVIP (Administrative Census for Population Identification) is Benin's national identity register. Enter your RAVIP number to verify your identity.",
+      "nationalId": "RAVIP / National ID Number",
+      "verify": "Verify my identity",
+      "pending": "Verification in progress...",
+      "success": "Identity successfully verified",
+      "failed": "Verification failed"
+    },
+    "consular": {
+      "title": "Consular Confirmation",
+      "description": "To complete your registration as a diaspora member, you must provide confirmation from your consulate.",
+      "uploadMethod": "Upload certificate",
+      "inPersonMethod": "In-person confirmation",
+      "uploadLabel": "Consular certificate (PDF or image)",
+      "reference": "Consular reference (optional)",
+      "pending": "Awaiting consular confirmation"
+    },
+    "active": {
+      "title": "Your account is active!",
+      "description": "Congratulations! Your identity has been verified. You can now invest on the Financeall marketplace.",
+      "goToMarket": "Go to marketplace"
+    },
+    "banner": {
+      "pending": "Your KYC verification is in progress. Complete your profile to invest.",
+      "complete": "Complete KYC verification",
+      "rejected": "Your KYC was rejected. Please contact support."
+    }
+  },
+  "dashboard": {
+    "title": "My Dashboard",
+    "portfolioValue": "Portfolio Value",
+    "totalReturn": "Total Return",
+    "totalDividends": "Dividends Received",
+    "activePositions": "Active Positions",
+    "recentTransactions": "Recent Transactions",
+    "recentDividends": "Recent Dividends",
+    "assetBreakdown": "Asset Breakdown",
+    "viewAll": "View All"
+  },
+  "marketplace": {
+    "title": "Marketplace",
+    "properties": "Real Estate Properties",
+    "bonds": "Government Bonds",
+    "filter": "Filter",
+    "search": "Search assets...",
+    "all": "All",
+    "yield": "Yield",
+    "price": "Price per token",
+    "available": "Available",
+    "buy": "Buy",
+    "sell": "Sell",
+    "soldOut": "Sold Out",
+    "comingSoon": "Coming Soon",
+    "maturity": "Maturity",
+    "coupon": "Coupon",
+    "faceValue": "Face Value",
+    "orderForm": {
+      "title": "Place Order",
+      "side": "Direction",
+      "quantity": "Token quantity",
+      "pricePerToken": "Price per token",
+      "total": "Estimated total",
+      "dvpNote": "DvP Settlement: your funds will be held until token delivery.",
+      "dvpAgree": "I accept the DvP settlement mechanism",
+      "confirm": "Confirm Order",
+      "cancel": "Cancel"
+    }
+  },
+  "portfolio": {
+    "title": "My Portfolio",
+    "holdings": "My Holdings",
+    "pnl": "Profit & Loss",
+    "dividends": "Dividend History",
+    "asset": "Asset",
+    "quantity": "Quantity",
+    "avgCost": "Avg. Cost",
+    "currentPrice": "Current Price",
+    "value": "Value",
+    "pnlLabel": "P&L",
+    "yield": "Yield"
+  },
+  "wallet": {
+    "title": "Wallet",
+    "balance": "Available Balance",
+    "pending": "Pending",
+    "deposit": "Deposit",
+    "withdraw": "Withdraw",
+    "history": "Transaction History",
+    "depositFlow": {
+      "title": "Mobile Money Deposit",
+      "phoneLabel": "Phone number",
+      "amountLabel": "Amount (XOF)",
+      "providerLabel": "Provider",
+      "next": "Continue",
+      "confirm": "Confirm Deposit",
+      "otpLabel": "OTP code received by SMS",
+      "success": "Deposit being processed"
+    },
+    "withdrawFlow": {
+      "title": "Mobile Money Withdrawal",
+      "pinLabel": "Confirmation PIN",
+      "confirm": "Confirm Withdrawal"
+    },
+    "tx": {
+      "type": "Type",
+      "amount": "Amount",
+      "status": "Status",
+      "date": "Date",
+      "ref": "Reference",
+      "deposit": "Deposit",
+      "withdrawal": "Withdrawal",
+      "purchase": "Purchase",
+      "sale": "Sale",
+      "dividend": "Dividend",
+      "fee": "Fee",
+      "refund": "Refund",
+      "pending": "Pending",
+      "processing": "Processing",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    }
+  },
+  "admin": {
+    "title": "Admin",
+    "overview": "Overview",
+    "investors": "Investors",
+    "contracts": "Contracts",
+    "reports": "BCEAO Reports",
+    "amlAlerts": "AML Alerts",
+    "totalVolume": "Total Volume",
+    "activeInvestors": "Active Investors",
+    "pendingKyc": "Pending KYC",
+    "contractHealth": "Contract Health",
+    "kycStatus": {
+      "PENDING": "Pending",
+      "IDENTITY_SUBMITTED": "Identity Submitted",
+      "RAVIP_VERIFIED": "RAVIP Verified",
+      "CONSULAR_CONFIRMED": "Consular Confirmed",
+      "ACTIVE": "Active",
+      "REJECTED": "Rejected",
+      "SUSPENDED": "Suspended"
+    },
+    "alertSeverity": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "suspend": "Suspend",
+      "unsuspend": "Reactivate",
+      "pause": "Pause",
+      "unpause": "Resume",
+      "export": "Export",
+      "resolve": "Resolve",
+      "escalate": "Escalate"
+    }
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "back": "Back",
+    "next": "Next",
+    "close": "Close",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "noData": "No data available",
+    "viewDetails": "View Details",
+    "lastUpdated": "Last updated",
+    "perPage": "per page"
+  }
+}
