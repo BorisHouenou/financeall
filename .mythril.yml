@@ -1,0 +1,21 @@
+# Mythril symbolic execution configuration for Financeall smart contracts.
+# Run: myth analyze contracts/SettlementToken.sol --solc-json mythril.solc.json
+
+# Maximum analysis depth (number of transactions to analyze)
+max_depth: 22
+
+# Timeout in seconds per contract
+execution_timeout: 300
+
+# Solidity compiler version
+solc_version: "0.8.24"
+
+# Disable specific SWC IDs that are acceptable for this codebase:
+# SWC-103: Floating pragma (we use fixed 0.8.24)
+# SWC-131: Presence of unused variables (OpenZeppelin internals)
+swc_blacklist:
+  - 103
+  - 131
+
+# Output format
+output: jsonv2

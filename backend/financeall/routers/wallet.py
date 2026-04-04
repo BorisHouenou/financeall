@@ -1,31 +1,37 @@
 """
 Wallet endpoints: balance, mobile money deposit / withdrawal.
 
-GET  /v1/wallet/balance          — Get on-chain XOF balance
-POST /v1/wallet/deposit          — Initiate mobile money deposit (on-ramp)
-POST /v1/wallet/withdraw         — Initiate withdrawal (off-ramp)
-POST /v1/wallet/momo-webhook/{ref} — Mobile money payment confirmation webhook
+GET  /v1/wallet/balance              — Get on-chain XOF balance
+POST /v1/wallet/deposit              — Initiate mobile money deposit (on-ramp)
+POST /v1/wallet/withdraw             — Initiate withdrawal (off-ramp)
+POST /v1/wallet/momo-webhook/{ref}   — Generic MoMo webhook (HMAC-verified)
+POST /v1/wallet/webhook/mtn          — MTN MoMo async callback (X-Callback-Signature)
+POST /v1/wallet/webhook/moov         — Moov async callback (X-Moov-Signature)
+POST /v1/wallet/provision            — Provision custodial wallet for investor
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import uuid
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Path, status
+from fastapi import APIRouter, Body, Depends, Header, HTTPException, Path, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from financeall.auth.jwt import TokenPayload, get_current_user
-from financeall.auth.roles import require_kyc_active
+from financeall.auth.roles import Role, require_kyc_active, require_roles
 from financeall.config import get_settings
 from financeall.db import get_db
 from financeall.logging_config import get_logger
 from financeall.models.investor import Investor
 from financeall.models.transaction import Transaction, TransactionAssetType
 from financeall.services.blockchain import BlockchainService, get_blockchain_service
+from financeall.services.custodial_wallet import CustodialWalletService, get_custodial_wallet_service
 from financeall.services.mobile_money import (
     MobileMoneyProvider,
     MobileMoneyService,
@@ -58,6 +64,23 @@ class MoMoWebhookPayload(BaseModel):
     status: str  # e.g. "SUCCESSFUL", "FAILED"
     external_id: Optional[str] = None
     financial_transaction_id: Optional[str] = None
+
+
+class MTNCallbackPayload(BaseModel):
+    """MTN MoMo async notification (payer approval callback)."""
+    referenceId: Optional[str] = None
+    status: str  # SUCCESSFUL | FAILED | PENDING
+    reason: Optional[str] = None
+    financialTransactionId: Optional[str] = None
+    externalId: Optional[str] = None
+
+
+class MoovCallbackPayload(BaseModel):
+    """Moov async notification format."""
+    reference: Optional[str] = None
+    status: str  # SUCCESS | FAILED | PENDING
+    transactionId: Optional[str] = None
+    amount: Optional[int] = None
 
 
 def _ok(data: Any, message: str = "OK") -> dict:
@@ -409,4 +432,231 @@ async def initiate_withdrawal(
             "status": "PENDING",
         },
         f"Withdrawal of {body.amount_xof:,} XOF initiated. Payout to {body.phone[-4:]}**** via {result.provider}.",
+    )
+
+
+# ── HMAC verification helper ───────────────────────────────────────────────────
+
+def _verify_hmac(secret: Optional[str], payload_bytes: bytes, signature: str, prefix: str = "") -> bool:
+    """
+    Verify HMAC-SHA256 signature on incoming webhook payload.
+
+    signature format: either raw hex or "{prefix}{hex}"
+    Returns True if valid; False otherwise (caller decides how to handle).
+    """
+    if not secret:
+        # No secret configured: skip verification (dev mode)
+        logger.warning("webhook_hmac_skip", reason="No secret configured")
+        return True
+    clean_sig = signature.removeprefix(prefix).strip()
+    expected = hmac.new(secret.encode(), payload_bytes, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, clean_sig)
+
+
+async def _process_momo_confirmation(
+    reference: str,
+    is_successful: bool,
+    financial_tx_id: Optional[str],
+    db: AsyncSession,
+    blockchain: BlockchainService,
+) -> dict:
+    """Shared logic: find pending TX, mint tokens, update record."""
+    tx_result = await db.execute(
+        select(Transaction).where(
+            Transaction.mobile_money_ref == reference,
+            Transaction.asset_type == TransactionAssetType.MOBILE_MONEY,
+        )
+    )
+    pending_tx = tx_result.scalar_one_or_none()
+
+    if not pending_tx:
+        logger.warning("webhook_unknown_reference", reference=reference)
+        return {"reference": reference, "status": "unknown_reference"}
+
+    if not is_successful:
+        pending_tx.tx_hash = f"momo-failed-{reference}"
+        await db.flush()
+        return {"reference": reference, "status": "FAILED"}
+
+    investor_result = await db.execute(
+        select(Investor).where(Investor.id == pending_tx.investor_id)
+    )
+    investor = investor_result.scalar_one_or_none()
+    if not investor or not investor.wallet_address:
+        logger.error("webhook_no_wallet", investor_id=str(pending_tx.investor_id))
+        return {"reference": reference, "status": "no_wallet"}
+
+    null_addr = "0x" + "0" * 40
+    mint_tx_hash = None
+    if settings.SETTLEMENT_TOKEN_ADDRESS != null_addr:
+        try:
+            receipt = await blockchain.send_transaction(
+                settings.SETTLEMENT_TOKEN_ADDRESS,
+                SETTLEMENT_TOKEN_ABI,
+                "mint",
+                investor.wallet_address,
+                pending_tx.amount,
+            )
+            mint_tx_hash = receipt["transactionHash"].hex()
+        except Exception as exc:
+            logger.error("mint_failed_webhook", reference=reference, error=str(exc))
+            raise
+
+    pending_tx.tx_hash = mint_tx_hash or f"momo-confirmed-{reference}"
+    await db.flush()
+
+    logger.info(
+        "deposit_confirmed_minted",
+        reference=reference,
+        investor=str(investor.id),
+        amount=pending_tx.amount,
+        mint_tx=mint_tx_hash,
+    )
+    return {
+        "reference": reference,
+        "amount_xof": pending_tx.amount,
+        "mint_tx_hash": mint_tx_hash,
+        "status": "CONFIRMED",
+    }
+
+
+# ── Provider-specific webhook endpoints ───────────────────────────────────────
+
+@router.post("/webhook/mtn", include_in_schema=True)
+async def mtn_callback(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    blockchain: BlockchainService = Depends(get_blockchain_service),
+    x_callback_signature: Optional[str] = Header(None, alias="X-Callback-Signature"),
+) -> dict:
+    """
+    MTN MoMo async payment callback.
+
+    MTN sends X-Callback-Signature: HMAC-SHA256(payload, subscription_key).
+    referenceId in the body matches the X-Reference-Id from the original request.
+    """
+    raw_body = await request.body()
+
+    # Verify HMAC
+    mtn_secret = settings.MTN_MOMO_SUBSCRIPTION_KEY
+    if x_callback_signature and not _verify_hmac(mtn_secret, raw_body, x_callback_signature):
+        logger.warning("mtn_webhook_invalid_signature")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature")
+
+    import json
+    try:
+        payload = MTNCallbackPayload(**json.loads(raw_body))
+    except Exception as exc:
+        logger.warning("mtn_webhook_parse_error", error=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed payload")
+
+    reference = payload.referenceId or payload.externalId or ""
+    is_successful = payload.status == "SUCCESSFUL"
+
+    result = await _process_momo_confirmation(
+        reference=reference,
+        is_successful=is_successful,
+        financial_tx_id=payload.financialTransactionId,
+        db=db,
+        blockchain=blockchain,
+    )
+    return _ok(result, "MTN callback processed.")
+
+
+@router.post("/webhook/moov", include_in_schema=True)
+async def moov_callback(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    blockchain: BlockchainService = Depends(get_blockchain_service),
+    x_moov_signature: Optional[str] = Header(None, alias="X-Moov-Signature"),
+) -> dict:
+    """
+    Moov Bénin async payment callback.
+
+    Moov sends X-Moov-Signature: sha256={hex_digest}.
+    reference in the body matches the original request reference.
+    """
+    raw_body = await request.body()
+
+    moov_secret = settings.MOOV_API_SECRET
+    sig = (x_moov_signature or "").removeprefix("sha256=")
+    if x_moov_signature and not _verify_hmac(moov_secret, raw_body, sig):
+        logger.warning("moov_webhook_invalid_signature")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature")
+
+    import json
+    try:
+        payload = MoovCallbackPayload(**json.loads(raw_body))
+    except Exception as exc:
+        logger.warning("moov_webhook_parse_error", error=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Malformed payload")
+
+    reference = payload.reference or ""
+    is_successful = payload.status in ("SUCCESS", "COMPLETED")
+
+    result = await _process_momo_confirmation(
+        reference=reference,
+        is_successful=is_successful,
+        financial_tx_id=payload.transactionId,
+        db=db,
+        blockchain=blockchain,
+    )
+    return _ok(result, "Moov callback processed.")
+
+
+# ── Custodial wallet provisioning ──────────────────────────────────────────────
+
+@router.post("/provision")
+async def provision_wallet(
+    token: TokenPayload = Depends(require_roles(Role.OPERATOR, Role.REGULATOR)),
+    db: AsyncSession = Depends(get_db),
+    custodial: CustodialWalletService = Depends(get_custodial_wallet_service),
+) -> dict:
+    """
+    Provision a custodial wallet for the authenticated investor.
+
+    Called by operators/system after KYC activation. Derives a unique BIP-44
+    wallet address and stores the private key in Vault (production) or memory (dev).
+    Updates the investor record with the assigned wallet_address.
+
+    Idempotent: if wallet_address is already set, returns existing address.
+    """
+    investor_result = await db.execute(
+        select(Investor).where(Investor.id == uuid.UUID(token.sub))
+    )
+    investor = investor_result.scalar_one_or_none()
+    if not investor:
+        raise HTTPException(status_code=404, detail={"status": "error", "message": "Investor not found.", "data": None})
+
+    if investor.wallet_address:
+        return _ok(
+            {"wallet_address": investor.wallet_address, "already_provisioned": True},
+            "Wallet already provisioned.",
+        )
+
+    from sqlalchemy import func
+    count_result = await db.execute(select(func.count()).select_from(Investor).where(Investor.wallet_address.isnot(None)))
+    wallet_index = (count_result.scalar() or 0)
+
+    try:
+        address = await custodial.provision_wallet(
+            investor_id=investor.id,
+            wallet_index=wallet_index,
+        )
+    except Exception as exc:
+        logger.error("wallet_provision_failed", investor_id=str(investor.id), error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail={"status": "error", "message": f"Wallet provisioning failed: {exc}", "data": None},
+        )
+
+    investor.wallet_address = address
+    investor.updated_at = datetime.now(timezone.utc)
+    await db.flush()
+
+    logger.info("wallet_provisioned", investor_id=str(investor.id), address=address, index=wallet_index)
+
+    return _ok(
+        {"wallet_address": address, "wallet_index": wallet_index, "already_provisioned": False},
+        "Custodial wallet provisioned and assigned to investor.",
     )

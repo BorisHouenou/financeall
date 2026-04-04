@@ -1,0 +1,16 @@
+{
+  "filter_paths": "node_modules,artifacts,cache,typechain-types",
+  "exclude_informational": false,
+  "exclude_low": false,
+  "exclude_medium": false,
+  "exclude_high": false,
+  "exclude_optimization": true,
+  "solc_remaps": [],
+  "solc_args": "",
+  "disable_color": true,
+  "json": "slither-report.json",
+  "detectors_to_exclude": [
+    "solc-version",
+    "naming-convention"
+  ]
+}

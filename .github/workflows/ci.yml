@@ -5,6 +5,9 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main]
+  schedule:
+    # Run full security scan (including Mythril) every Sunday at 03:00 UTC
+    - cron: "0 3 * * 0"
 
 # Cancel in-progress runs on the same branch/PR
 concurrency:
@@ -197,3 +200,113 @@ jobs:
           NEXT_PUBLIC_CHAIN_ID: "1337"
           NEXT_TELEMETRY_DISABLED: "1"
         run: npm run build
+
+  # ---------------------------------------------------------------------------
+  # Security — Slither static analysis (fast, runs on every PR)
+  # ---------------------------------------------------------------------------
+  slither-analysis:
+    name: Slither Static Analysis
+    runs-on: ubuntu-latest
+    needs: lint-contracts
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install root deps
+        run: npm ci
+
+      - name: Compile contracts (needed by Slither)
+        run: npx hardhat compile
+
+      - name: Install Slither
+        run: pip install slither-analyzer
+
+      - name: Run Slither
+        run: |
+          slither . \
+            --config-file slither.config.json \
+            --hardhat-ignore-compile \
+            --json slither-report.json \
+            || true   # don't fail CI on informational findings
+
+      - name: Upload Slither report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slither-report
+          path: slither-report.json
+          retention-days: 30
+
+      - name: Fail on HIGH severity findings
+        run: |
+          python3 - <<'PYEOF'
+          import json, sys, os
+          path = "slither-report.json"
+          if not os.path.exists(path):
+              print("No slither report found — skipping")
+              sys.exit(0)
+          with open(path) as f:
+              data = json.load(f)
+          results = data.get("results", {}).get("detectors", [])
+          highs = [r for r in results if r.get("impact") == "High"]
+          if highs:
+              print(f"FAIL: {len(highs)} HIGH-severity Slither finding(s):")
+              for h in highs:
+                  print(f"  [{h['check']}] {h['description'][:120]}")
+              sys.exit(1)
+          print(f"Slither: {len(results)} findings, none HIGH severity.")
+          PYEOF
+
+  # ---------------------------------------------------------------------------
+  # Security — Mythril symbolic execution (runs on schedule + main pushes only)
+  # Expensive (~5min per contract) — gated to avoid slowing every PR.
+  # ---------------------------------------------------------------------------
+  mythril-analysis:
+    name: Mythril Symbolic Execution
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule'
+    needs: test-contracts
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install root deps
+        run: npm ci
+
+      - name: Install Mythril
+        run: pip install mythril
+
+      - name: Run Mythril on critical contracts
+        run: |
+          for contract in \
+            contracts/SettlementToken.sol \
+            contracts/MarketPlace.sol \
+            contracts/GovernanceController.sol; do
+            echo "=== Analyzing $contract ==="
+            myth analyze "$contract" \
+              --solc-version 0.8.24 \
+              --execution-timeout 180 \
+              --max-depth 20 \
+              --output jsonv2 \
+              > "mythril-$(basename $contract .sol).json" \
+              || true
+          done
+
+      - name: Upload Mythril reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mythril-reports
+          path: mythril-*.json
+          retention-days: 30

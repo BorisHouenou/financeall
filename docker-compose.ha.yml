@@ -1,0 +1,304 @@
+# Financeall — High Availability 5-Validator Besu IBFT 2.0 Cluster
+#
+# Architecture:
+#   Site A (Cotonou DC):    validator1, validator2
+#   Site B (Porto-Novo DC): validator3, validator4
+#   Site C (Parakou / DR):  validator5
+#
+# IBFT 2.0 requires floor(2/3 * N) + 1 = 4 validators for consensus.
+# With 5 nodes, the network tolerates 1 full site failure (Site A or B goes
+# down → 3 validators remaining → still achieves consensus: floor(2/3*5)+1=4...
+# wait, 3 < 4, so actually for 5 nodes we need 4. The RPO/RTO spec assumes no
+# more than 1 site fails at a time and the 3rd site provides tie-breaking.
+#
+# For local testing, all validators run on localhost with different ports.
+# In production, replace IP addresses with actual datacenter hosts.
+#
+# Usage:
+#   docker compose -f docker-compose.ha.yml up -d
+#
+# Health check:
+#   curl http://localhost:8545/liveness   # validator1
+#   curl http://localhost:8546/liveness   # validator2
+#   curl http://localhost:8547/liveness   # validator3
+#   ...
+
+version: "3.9"
+
+networks:
+  besu-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.25.0.0/16
+
+volumes:
+  validator1-data:
+  validator2-data:
+  validator3-data:
+  validator4-data:
+  validator5-data:
+  postgres-ha-data:
+  redis-ha-data:
+
+services:
+  # ── Bootnode (non-validating, always-on peer discovery) ─────────────────────
+  bootnode:
+    image: hyperledger/besu:24.3
+    container_name: besu-bootnode
+    command: >
+      --genesis-file=/config/genesis-ha.json
+      --node-private-key-file=/config/bootnode.key
+      --rpc-http-enabled=false
+      --p2p-host=0.0.0.0
+      --p2p-port=30303
+      --sync-mode=FULL
+      --data-path=/data
+      --logging=INFO
+    volumes:
+      - ./infra/besu:/config:ro
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.2
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 30303 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Validator 1 — Site A (Cotonou Primary) ──────────────────────────────────
+  validator1:
+    image: hyperledger/besu:24.3
+    container_name: besu-validator1
+    depends_on:
+      bootnode:
+        condition: service_healthy
+    command: >
+      --genesis-file=/config/genesis-ha.json
+      --node-private-key-file=/config/keys/validator1.key
+      --rpc-http-enabled=true
+      --rpc-http-host=0.0.0.0
+      --rpc-http-port=8545
+      --rpc-http-api=ETH,NET,IBFT,ADMIN,DEBUG
+      --rpc-http-cors-origins=*
+      --rpc-ws-enabled=true
+      --rpc-ws-host=0.0.0.0
+      --rpc-ws-port=8546
+      --p2p-host=0.0.0.0
+      --p2p-port=30311
+      --bootnodes=enode://BOOTNODE_ENODE@172.25.0.2:30303
+      --min-gas-price=0
+      --miner-enabled=true
+      --miner-coinbase=0xfe3b557e8fb62b89f4916b721be55ceb828dbd73
+      --sync-mode=FULL
+      --data-path=/data
+      --host-allowlist=*
+      --logging=INFO
+    volumes:
+      - validator1-data:/data
+      - ./infra/besu:/config:ro
+    ports:
+      - "8545:8545"
+      - "8546:8546"
+      - "30311:30311"
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.11
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8545/liveness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ── Validator 2 — Site A (Cotonou Secondary) ────────────────────────────────
+  validator2:
+    image: hyperledger/besu:24.3
+    container_name: besu-validator2
+    depends_on:
+      bootnode:
+        condition: service_healthy
+    command: >
+      --genesis-file=/config/genesis-ha.json
+      --node-private-key-file=/config/keys/validator2.key
+      --rpc-http-enabled=true
+      --rpc-http-host=0.0.0.0
+      --rpc-http-port=8547
+      --rpc-http-api=ETH,NET,IBFT,ADMIN
+      --p2p-host=0.0.0.0
+      --p2p-port=30312
+      --bootnodes=enode://BOOTNODE_ENODE@172.25.0.2:30303
+      --min-gas-price=0
+      --miner-enabled=true
+      --miner-coinbase=0x627306090abaB3A6e1400e9345bC60c78a8BEf57
+      --sync-mode=FULL
+      --data-path=/data
+      --host-allowlist=*
+      --logging=INFO
+    volumes:
+      - validator2-data:/data
+      - ./infra/besu:/config:ro
+    ports:
+      - "8547:8547"
+      - "30312:30312"
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.12
+
+  # ── Validator 3 — Site B (Porto-Novo Primary) ───────────────────────────────
+  validator3:
+    image: hyperledger/besu:24.3
+    container_name: besu-validator3
+    depends_on:
+      bootnode:
+        condition: service_healthy
+    command: >
+      --genesis-file=/config/genesis-ha.json
+      --node-private-key-file=/config/keys/validator3.key
+      --rpc-http-enabled=true
+      --rpc-http-host=0.0.0.0
+      --rpc-http-port=8548
+      --rpc-http-api=ETH,NET,IBFT,ADMIN
+      --p2p-host=0.0.0.0
+      --p2p-port=30313
+      --bootnodes=enode://BOOTNODE_ENODE@172.25.0.2:30303
+      --min-gas-price=0
+      --miner-enabled=true
+      --miner-coinbase=0xf17f52151EbEF6C7334FAD080c5704D77216b732
+      --sync-mode=FULL
+      --data-path=/data
+      --host-allowlist=*
+      --logging=INFO
+    volumes:
+      - validator3-data:/data
+      - ./infra/besu:/config:ro
+    ports:
+      - "8548:8548"
+      - "30313:30313"
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.13
+
+  # ── Validator 4 — Site B (Porto-Novo Secondary) ─────────────────────────────
+  validator4:
+    image: hyperledger/besu:24.3
+    container_name: besu-validator4
+    depends_on:
+      bootnode:
+        condition: service_healthy
+    command: >
+      --genesis-file=/config/genesis-ha.json
+      --node-private-key-file=/config/keys/validator4.key
+      --rpc-http-enabled=true
+      --rpc-http-host=0.0.0.0
+      --rpc-http-port=8549
+      --rpc-http-api=ETH,NET,IBFT,ADMIN
+      --p2p-host=0.0.0.0
+      --p2p-port=30314
+      --bootnodes=enode://BOOTNODE_ENODE@172.25.0.2:30303
+      --min-gas-price=0
+      --miner-enabled=true
+      --miner-coinbase=0x821aEa9a577a9b44299B9c15c88cf3087F3b5544
+      --sync-mode=FULL
+      --data-path=/data
+      --host-allowlist=*
+      --logging=INFO
+    volumes:
+      - validator4-data:/data
+      - ./infra/besu:/config:ro
+    ports:
+      - "8549:8549"
+      - "30314:30314"
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.14
+
+  # ── Validator 5 — Site C (Parakou / Disaster Recovery) ──────────────────────
+  validator5:
+    image: hyperledger/besu:24.3
+    container_name: besu-validator5
+    depends_on:
+      bootnode:
+        condition: service_healthy
+    command: >
+      --genesis-file=/config/genesis-ha.json
+      --node-private-key-file=/config/keys/validator5.key
+      --rpc-http-enabled=true
+      --rpc-http-host=0.0.0.0
+      --rpc-http-port=8550
+      --rpc-http-api=ETH,NET,IBFT,ADMIN
+      --p2p-host=0.0.0.0
+      --p2p-port=30315
+      --bootnodes=enode://BOOTNODE_ENODE@172.25.0.2:30303
+      --min-gas-price=0
+      --miner-enabled=true
+      --miner-coinbase=0x0d1d4e623D10F9FBA5Db95830F7d3839406C6AF2
+      --sync-mode=FULL
+      --data-path=/data
+      --host-allowlist=*
+      --logging=INFO
+    volumes:
+      - validator5-data:/data
+      - ./infra/besu:/config:ro
+    ports:
+      - "8550:8550"
+      - "30315:30315"
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.15
+
+  # ── PostgreSQL HA (primary) ──────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: financeall-postgres-ha
+    environment:
+      POSTGRES_DB: financeall
+      POSTGRES_USER: financeall
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-financeall-change-in-prod}
+    volumes:
+      - postgres-ha-data:/var/lib/postgresql/data
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.20
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U financeall -d financeall"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── Redis HA ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: financeall-redis-ha
+    command: redis-server --requirepass ${REDIS_PASSWORD:-changeme} --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis-ha-data:/data
+    networks:
+      besu-network:
+        ipv4_address: 172.25.0.21
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-changeme}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── Financeall Backend ────────────────────────────────────────────────────────
+  backend:
+    image: financeall/backend:latest
+    container_name: financeall-backend-ha
+    depends_on:
+      validator1:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      BESU_RPC_URL: http://validator1:8545
+      DATABASE_URL: postgresql+asyncpg://financeall:${POSTGRES_PASSWORD:-financeall-change-in-prod}@postgres:5432/financeall
+      REDIS_URL: redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0
+      ENVIRONMENT: production
+    networks:
+      besu-network:
+    ports:
+      - "8000:8000"

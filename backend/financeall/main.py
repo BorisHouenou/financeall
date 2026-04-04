@@ -7,6 +7,7 @@ Mounts all v1 routers with consistent /v1 prefix.
 
 from __future__ import annotations
 
+import os
 import time
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator
@@ -28,6 +29,32 @@ setup_logging(
     log_level="DEBUG" if settings.DEBUG else "INFO",
     json_logs=settings.ENVIRONMENT != "development",
 )
+
+# ── Sentry (no-op when SENTRY_DSN is unset) ───────────────────────────────────
+_SENTRY_DSN = os.getenv("SENTRY_DSN", "")
+if _SENTRY_DSN:
+    import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+    from sentry_sdk.integrations.starlette import StarletteIntegration
+    from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+    from sentry_sdk.integrations.redis import RedisIntegration
+
+    sentry_sdk.init(
+        dsn=_SENTRY_DSN,
+        environment=settings.ENVIRONMENT,
+        release=f"financeall@{settings.APP_VERSION}",
+        traces_sample_rate=0.1 if settings.ENVIRONMENT == "production" else 1.0,
+        profiles_sample_rate=0.05,
+        integrations=[
+            StarletteIntegration(transaction_style="endpoint"),
+            FastApiIntegration(),
+            SqlalchemyIntegration(),
+            RedisIntegration(),
+        ],
+        # Never send PII to Sentry
+        send_default_pii=False,
+        before_send=lambda event, hint: event,
+    )
 
 logger = get_logger(__name__)
 
@@ -57,6 +84,25 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await shutdown_blockchain_service()
 
 
+# ── Rate limiting ──────────────────────────────────────────────────────────────
+# Uses slowapi (Redis-backed limiter). Gracefully degrades if Redis is unavailable.
+try:
+    from slowapi import Limiter, _rate_limit_exceeded_handler
+    from slowapi.errors import RateLimitExceeded
+    from slowapi.util import get_remote_address
+
+    _limiter = Limiter(
+        key_func=get_remote_address,
+        storage_uri=settings.REDIS_URL,
+        default_limits=[f"{settings.RATE_LIMIT_PER_MINUTE}/minute"],
+    )
+    _RATE_LIMITING_ENABLED = True
+except ImportError:
+    _limiter = None
+    _RATE_LIMITING_ENABLED = False
+    logger.warning("slowapi_not_installed", note="Rate limiting disabled — pip install slowapi")
+
+
 # ── FastAPI app ────────────────────────────────────────────────────────────────
 
 app = FastAPI(
@@ -82,6 +128,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── Rate limiting ──────────────────────────────────────────────────────────────
+if _RATE_LIMITING_ENABLED and _limiter is not None:
+    app.state.limiter = _limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 # ── Request logging middleware ─────────────────────────────────────────────────

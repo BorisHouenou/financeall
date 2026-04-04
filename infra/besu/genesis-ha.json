@@ -1,0 +1,51 @@
+{
+  "config": {
+    "chainId": 1337,
+    "homesteadBlock": 0,
+    "eip150Block": 0,
+    "eip155Block": 0,
+    "eip158Block": 0,
+    "byzantiumBlock": 0,
+    "constantinopleBlock": 0,
+    "petersburgBlock": 0,
+    "istanbulBlock": 0,
+    "berlinBlock": 0,
+    "londonBlock": 0,
+    "ibft2": {
+      "blockperiodseconds": 2,
+      "epochlength": 30000,
+      "requesttimeoutseconds": 4,
+      "blockreward": "0",
+      "miningbeneficiary": "0xfe3b557e8fb62b89f4916b721be55ceb828dbd73"
+    }
+  },
+  "nonce": "0x0",
+  "timestamp": "0x58ee40ba",
+  "gasLimit": "0x1fffffffffffff",
+  "difficulty": "0x1",
+  "mixHash": "0x63746963616c2062797a616e74696e65206661756c7420746f6c6572616e6365",
+  "coinbase": "0x0000000000000000000000000000000000000000",
+  "alloc": {
+    "fe3b557e8fb62b89f4916b721be55ceb828dbd73": {
+      "comment": "Validator 1 (Site A - Cotonou)",
+      "balance": "0xD3C21BCECCEDA1000000"
+    },
+    "627306090abaB3A6e1400e9345bC60c78a8BEf57": {
+      "comment": "Validator 2 (Site A - Cotonou)",
+      "balance": "0xD3C21BCECCEDA1000000"
+    },
+    "f17f52151EbEF6C7334FAD080c5704D77216b732": {
+      "comment": "Validator 3 (Site B - Porto-Novo)",
+      "balance": "0xD3C21BCECCEDA1000000"
+    },
+    "821aEa9a577a9b44299B9c15c88cf3087F3b5544": {
+      "comment": "Validator 4 (Site B - Porto-Novo)",
+      "balance": "0xD3C21BCECCEDA1000000"
+    },
+    "0d1d4e623D10F9FBA5Db95830F7d3839406C6AF2": {
+      "comment": "Validator 5 (Site C - Parakou / DR)",
+      "balance": "0xD3C21BCECCEDA1000000"
+    }
+  },
+  "extraData": "0xf8f3a00000000000000000000000000000000000000000000000000000000000000000f8d494fe3b557e8fb62b89f4916b721be55ceb828dbd7394627306090abab3a6e1400e9345bc60c78a8bef5794f17f52151ebef6c7334fad080c5704d77216b73294821aea9a577a9b44299b9c15c88cf3087f3b5544940d1d4e623d10f9fba5db95830f7d3839406c6af2808400000000c0"
+}
